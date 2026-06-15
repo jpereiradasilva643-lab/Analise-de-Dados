@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centro de Custos — Dashboard de Gestão</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--s1:#11111a;--s2:#18182a;--s3:#1f1f35;
+  --border:#2a2a45;--border2:#3a3a5a;
+  --text:#e8e8f0;--muted:#7070a0;--dim:#4a4a70;
+  --accent:#7c6aff;--accent2:#5a4ae0;--accent-glow:rgba(124,106,255,.15);
+  --green:#22c55e;--orange:#f59e0b;--red:#ef4444;--blue:#3b82f6;--purple:#a855f7;--cyan:#06b6d4;
+  --galber:#7c6aff;--loggs:#06b6d4;--beto:#f59e0b;
+  --r:12px;--r-sm:8px;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px}
+
+/* LAYOUT */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100}
+.main{margin-left:220px;flex:1;min-height:100vh}
+
+/* SIDEBAR */
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.logo-mark{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.logo-name{font-size:16px;font-weight:700;color:var(--text);margin-top:4px;letter-spacing:-.02em}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.nav{padding:16px 12px;flex:1;overflow-y:auto}
+.nav-section{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-weight:600;padding:0 8px;margin:16px 0 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;transition:all .15s;color:var(--muted);font-size:13px;font-weight:500;margin-bottom:2px}
+.nav-item:hover{background:var(--s2);color:var(--text)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent);border:1px solid rgba(124,106,255,.2)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border)}
+.total-box{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px}
+.total-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.total-value{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:var(--accent)}
+
+/* TOPBAR */
+.topbar{background:var(--s1);border-bottom:1px solid var(--border);padding:0 28px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;gap:15px}
+.page-title{font-size:16px;font-weight:700;letter-spacing:-.02em;flex-shrink:0}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.date-filter-group{display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:4px 8px}
+.date-filter-group label{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600}
+.date-inp{background:transparent;border:none;color:var(--text);font-family:'Inter',sans-serif;font-size:12px;outline:none;cursor:pointer}
+.date-inp::-webkit-calendar-picker-indicator{filter:invert(1)}
+.search-box{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:7px 14px;font-size:13px;color:var(--text);outline:none;font-family:'Inter',sans-serif;width:180px}
+.search-box:focus{border-color:var(--accent)}
+.search-box::placeholder{color:var(--dim)}
+
+/* PILLS */
+.pill-container{display:flex;gap:4px;background:var(--s2);padding:3px;border-radius:99px;border:1px solid var(--border)}
+.pill{border:none;background:transparent;border-radius:99px;padding:5px 14px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.pill:hover{color:var(--text)}
+.pill.active{background:var(--accent);color:#fff}
+.pill.active#pill-GALBER{background:var(--galber)}
+.pill.active#pill-LOGGS{background:var(--loggs)}
+.pill.active#pill-BETO{background:var(--beto)}
+
+/* UPLOAD BUTTON */
+.btn-upload-label{display:flex;align-items:center;gap:6px;background:var(--accent-glow);border:1px solid rgba(124,106,255,.3);color:var(--accent);padding:7px 14px;border-radius:var(--r-sm);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-upload-label:hover{background:var(--accent);color:#fff}
+
+/* CONTENT */
+.content{padding:24px 28px}
+.view{display:none}
+.view.active{display:block}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.galber::before{background:var(--galber)}
+.kpi.loggs::before{background:var(--loggs)}
+.kpi.beto::before{background:var(--beto)}
+.kpi.total::before{background:linear-gradient(90deg,var(--galber),var(--loggs),var(--beto))}
+.kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:8px}
+.kpi-value{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;color:var(--text);letter-spacing:-.02em}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
+
+/* CHARTS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-grid.wide{grid-template-columns:2fr 1fr}
+.chart-box{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.chart-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--muted);margin-bottom:16px}
+.chart-wrap{position:relative;height:220px}
+.chart-wrap.tall{height:280px}
+
+/* TABLE */
+.table-box{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.table-header h3{font-size:13px;font-weight:600}
+.tbl-scroll{width:100%;overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;white-space:nowrap}
+.tbl th{padding:10px 14px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;text-align:left;border-bottom:1px solid var(--border);background:var(--s2)}
+.tbl td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--s2)}
+.tbl .mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.tbl .val{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500}
+.tbl .val.negativo{color:var(--red)}
+.tbl .val.positivo{color:var(--green)}
+
+.empresa-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tag-GALBER{background:rgba(124,106,255,.15);color:var(--galber);border:1px solid rgba(124,106,255,.25)}
+.tag-LOGGS{background:rgba(6,182,212,.15);color:var(--loggs);border:1px solid rgba(6,182,212,.25)}
+.tag-BETO{background:rgba(245,158,11,.15);color:var(--beto);border:1px solid rgba(245,158,11,.25)}
+.cc-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;background:var(--s3);border:1px solid var(--border);color:var(--text)}
+
+.flow-tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.flow-in{background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.25);}
+.flow-out{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.25);}
+
+/* FILTERS */
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-sel{background:var(--s2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 14px;font-size:13px;color:var(--text);outline:none;font-family:'Inter',sans-serif;cursor:pointer}
+.filter-sel:focus{border-color:var(--accent)}
+
+.empty-state{text-align:center;padding:80px 40px;color:var(--muted)}
+.empty-state h3{color:var(--text);margin-bottom:8px;font-size:16px}
+</style>
+</head>
+<body>
+
+<div class="shell">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Sistema de Gestão</div>
+    <div class="logo-name">GALBER · LOGGS · BETO</div>
+    <div class="logo-sub">Controle Integrado Avançado</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Visão geral</div>
+    <div class="nav-item active" onclick="goTo('dashboard')"><span class="nav-icon">◈</span> Dashboard</div>
+    <div class="nav-section">Análise</div>
+    <div class="nav-item" onclick="goTo('custos')"><span class="nav-icon">⬡</span> Centros de Custo</div>
+    <div class="nav-item" onclick="goTo('notas')"><span class="nav-icon">≡</span> Lançamentos & NF</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="total-box">
+      <div class="total-label">Faturamento Líquido</div>
+      <div class="total-value" id="total-sidebar">R$ 0,00</div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">Dashboard</div>
+    
+    <div class="date-filter-group">
+      <label>De:</label>
+      <input type="date" id="date-start" class="date-inp" onchange="processFiltersAndRender()">
+      <label style="margin-left:5px">Até:</label>
+      <input type="date" id="date-end" class="date-inp" onchange="processFiltersAndRender()">
+    </div>
+
+    <div class="topbar-right">
+      <input class="search-box" id="global-search" placeholder="🔍 Buscar fornecedor, descrição..." oninput="processFiltersAndRender()">
+      
+      <div class="pill-container">
+        <button class="pill active" id="pill-todos" onclick="setCompanyFilter('todos')">Todos</button>
+        <button class="pill" id="pill-GALBER" onclick="setCompanyFilter('GALBER')">GALBER</button>
+        <button class="pill" id="pill-LOGGS" onclick="setCompanyFilter('LOGGS')">LOGGS</button>
+        <button class="pill" id="pill-BETO" onclick="setCompanyFilter('BETO')">BETO</button>
+      </div>
+
+      <label class="btn-upload-label">
+        <span>📁 Anexar Base (CSV)</span>
+        <input type="file" id="csv-file-input" accept=".csv" style="display:none" onchange="handleCSVUpload(this)">
+      </label>
+    </div>
+  </div>
+
+  <div class="content">
+    
+    <div id="empty-data-state" class="empty-state">
+      <h3>Nenhum dado carregado</h3>
+      <p>Clique no botão <strong>"Anexar Base (CSV)"</strong> no canto superior direito para carregar a planilha atualizada.</p>
+    </div>
+
+    <div class="view" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi total">
+          <div class="kpi-label">Saldo Acumulado</div>
+          <div class="kpi-value" id="kpi-saldo">R$ 0,00</div>
+          <div class="kpi-sub" id="sub-saldo">Receitas - Despesas</div>
+        </div>
+        <div class="kpi galber">
+          <div class="kpi-label">Total GALBER</div>
+          <div class="kpi-value" id="kpi-galber">R$ 0,00</div>
+          <div class="kpi-sub" id="sub-galber">Participação ativa</div>
+        </div>
+        <div class="kpi loggs">
+          <div class="kpi-label">Total LOGGS</div>
+          <div class="kpi-value" id="kpi-loggs">R$ 0,00</div>
+          <div class="kpi-sub" id="sub-loggs">Participação ativa</div>
+        </div>
+        <div class="kpi beto">
+          <div class="kpi-label">Total BETO</div>
+          <div class="kpi-value" id="kpi-beto">R$ 0,00</div>
+          <div class="kpi-sub" id="sub-beto">Participação ativa</div>
+        </div>
+      </div>
+
+      <div class="chart-grid wide">
+        <div class="chart-box">
+          <div class="chart-title">Movimentação Financeira Temporal</div>
+          <div class="chart-sub">Soma de valores por data de vencimento</div>
+          <div class="chart-wrap tall"><canvas id="chart-mensal"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Divisão por Empresa</div>
+          <div class="chart-sub">Proporção volumétrica líquida</div>
+          <div class="chart-wrap"><canvas id="chart-empresas"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-box">
+          <div class="chart-title">Top Categorias</div>
+          <div class="chart-sub">Maiores fluxos operacionais</div>
+          <div class="chart-wrap tall"><canvas id="chart-cats"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Principais Centros de Custo</div>
+          <div class="chart-sub">Alocação de recursos identificados</div>
+          <div class="chart-wrap tall"><canvas id="chart-ccusto"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-custos">
+      <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h2>Análise por Centros de Custo (Analítico)</h2>
+        <span class="cc-tag" id="count-ccusto" style="padding: 6px 12px; font-size: 12px;">0 Fluxos Encontrados</span>
+      </div>
+      <div class="table-box">
+        <div class="tbl-scroll">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Centro de Custo</th>
+                <th>Tipo de Fluxo</th>
+                <th>Registros</th>
+                <th>Volume Movimentado</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-ccusto"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-notas">
+      <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h2>Lançamentos e Notas Fiscais</h2>
+        <span class="cc-tag" id="count-notas" style="padding: 6px 12px; font-size: 12px;">0 Linhas</span>
+      </div>
+      <div class="filter-bar">
+        <select class="filter-sel" id="f-ccusto" onchange="processFiltersAndRender()"><option value="">Todos os Centros de Custo</option></select>
+        <select class="filter-sel" id="f-cat" onchange="processFiltersAndRender()"><option value="">Todas as Categorias</option></select>
+        <select class="filter-sel" id="f-status" onchange="processFiltersAndRender()">
+          <option value="">Todos os Status</option>
+          <option value="Concluído">Concluído</option>
+          <option value="Pendente">Pendente</option>
+        </select>
+      </div>
+      <div class="table-box">
+        <div class="tbl-scroll">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Competência</th>
+                <th>Vencimento</th>
+                <th>Empresa</th>
+                <th>Centro de Custo</th>
+                <th>Fornecedor / Cliente</th>
+                <th>Categoria</th>
+                <th>Descrição</th>
+                <th>Valor</th>
+                <th>Status</th>
+                <th>NF</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-notas"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+let dbRecords = [];
+let filteredRecords = [];
+let currentCompanyFilter = 'todos';
+let charts = {};
+
+const COLORS = ['#7c6aff', '#06b6d4', '#f59e0b', '#10b981', '#ec4899', '#a855f7', '#3b82f6'];
+
+function goTo(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  
+  const targetView = document.getElementById('view-' + viewId);
+  if(targetView) targetView.classList.add('active');
+  
+  event.currentTarget.classList.add('active');
+  document.getElementById('page-title').innerText = viewId.toUpperCase();
+}
+
+function handleCSVUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    parseCSV(text);
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/);
+  if (lines.length < 2) return;
+
+  dbRecords = []; 
+
+  for (let i = 1; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line) continue;
+
+    let columns = [];
+    let insideQuote = false;
+    let currentColumn = '';
+    
+    for (let j = 0; j < line.length; j++) {
+      let char = line[j];
+      if (char === '"') {
+        insideQuote = !insideQuote;
+      } else if (char === ',' && !insideQuote) {
+        columns.push(currentColumn.trim().replace(/^"|"$/g, ''));
+        currentColumn = '';
+      } else {
+        currentColumn += char;
+      }
+    }
+    columns.push(currentColumn.trim().replace(/^"|"$/g, ''));
+
+    if (columns.length < 12) continue;
+
+    let ccValue = columns[3] ? columns[3].trim() : '';
+    let fornecedorValue = columns[5] ? columns[5].trim() : '';
+    let empresaValue = columns[2] ? columns[2].toUpperCase().trim() : '';
+
+    if (!ccValue || ccValue === '' || ccValue === '-' || ccValue.toLowerCase().includes('não especificado') || (fornecedorValue === '' && ccValue.includes('/'))) {
+      continue;
+    }
+
+    let rawValue = columns[11] || "0";
+    rawValue = rawValue.replace(/\./g, '').replace(',', '.');
+    let numericValue = parseFloat(rawValue) || 0;
+
+    let rowObj = {
+      competencia: columns[0] || '',
+      vencimento: columns[1] || '',
+      empresa: empresaValue,
+      centroCusto: ccValue,
+      valorCompra: columns[4] || '',
+      fornecedor: fornecedorValue || 'Desconhecido',
+      banco: columns[6] || '',
+      formaPagamento: columns[7] || '',
+      categoria: columns[8] || 'Outros',
+      subcategoria: columns[9] || '',
+      descricao: columns[10] || '',
+      valor: numericValue,
+      dataEfetivacao: columns[12] || '',
+      status: columns[13] || 'Pendente',
+      notaFiscal: columns[14] || '-'
+    };
+
+    dbRecords.push(rowObj);
+  }
+
+  populateSelectFilters();
+  
+  document.getElementById('empty-data-state').style.display = 'none';
+  document.getElementById('view-dashboard').classList.add('active');
+  goTo('dashboard');
+  
+  processFiltersAndRender();
+}
+
+function populateSelectFilters() {
+  const cCustos = [...new Set(dbRecords.map(r => r.centroCusto))].filter(Boolean).sort();
+  const categorias = [...new Set(dbRecords.map(r => r.categoria))].filter(Boolean).sort();
+
+  const fillSelect = (id, list, defaultText) => {
+    const el = document.getElementById(id);
+    el.innerHTML = `<option value="">${defaultText}</option>`;
+    list.forEach(item => {
+      el.innerHTML += `<option value="${item}">${item}</option>`;
+    });
+  };
+
+  fillSelect('f-ccusto', cCustos, 'Todos os Centros de Custo');
+  fillSelect('f-cat', categorias, 'Todas as Categorias');
+}
+
+function setCompanyFilter(company) {
+  currentCompanyFilter = company;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('pill-' + company).classList.add('active');
+  processFiltersAndRender();
+}
+
+function processFiltersAndRender() {
+  if (dbRecords.length === 0) return;
+
+  const searchTxt = document.getElementById('global-search').value.toLowerCase();
+  const dStart = document.getElementById('date-start').value;
+  const dEnd = document.getElementById('date-end').value;
+  const selCC = document.getElementById('f-ccusto').value;
+  const selCat = document.getElementById('f-cat').value;
+  const selStatus = document.getElementById('f-status').value;
+
+  filteredRecords = dbRecords.filter(r => {
+    if (currentCompanyFilter !== 'todos' && r.empresa !== currentCompanyFilter) return false;
+    if (selCC && r.centroCusto !== selCC) return false;
+    if (selCat && r.categoria !== selCat) return false;
+    if (selStatus && r.status !== selStatus) return false;
+
+    if (searchTxt && !r.fornecedor.toLowerCase().includes(searchTxt) && !r.descricao.toLowerCase().includes(searchTxt)) return false;
+
+    if (dStart || dEnd) {
+      if (!r.vencimento) return false;
+      const parts = r.vencimento.split('/');
+      if (parts.length === 3) {
+        const rowDate = new Date(parts[2], parts[1] - 1, parts[0]);
+        if (dStart && rowDate < new Date(dStart + 'T00:00:00')) return false;
+        if (dEnd && rowDate > new Date(dEnd + 'T23:59:59')) return false;
+      } else {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  renderKPIs();
+  renderCharts();
+  renderNotasTable();
+  renderCentrosCustoTable();
+}
+
+function fmtBRL(val) {
+  return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function renderKPIs() {
+  let saldoTotal = 0;
+  let totalGalber = 0;
+  let totalLoggs = 0;
+  let totalBeto = 0;
+
+  filteredRecords.forEach(r => {
+    saldoTotal += r.valor;
+    if (r.empresa === 'GALBER') totalGalber += r.valor;
+    if (r.empresa === 'LOGGS') totalLoggs += r.valor;
+    if (r.empresa === 'BETO') totalBeto += r.valor;
+  });
+
+  document.getElementById('kpi-saldo').innerText = fmtBRL(saldoTotal);
+  document.getElementById('total-sidebar').innerText = fmtBRL(saldoTotal);
+  document.getElementById('kpi-galber').innerText = fmtBRL(totalGalber);
+  document.getElementById('kpi-loggs').innerText = fmtBRL(totalLoggs);
+  document.getElementById('kpi-beto').innerText = fmtBRL(totalBeto);
+}
+
+function initChart(id, type, labels, datasets, options = {}) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: type,
+    data: { labels: labels, datasets: datasets },
+    options: Object.assign({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#7070a0' } } }
+    }, options)
+  });
+}
+
+function renderCharts() {
+  let tempMap = {};
+  filteredRecords.forEach(r => {
+    if(!r.vencimento) return;
+    const key = r.vencimento.substring(3, 10); 
+    tempMap[key] = (tempMap[key] || 0) + r.valor;
+  });
+  const sortedMonths = Object.keys(tempMap).sort((a,b) => {
+    const pA = a.split('/'), pB = b.split('/');
+    return new Date(pA[1], pA[0]-1) - new Date(pB[1], pB[0]-1);
+  });
+
+  initChart('chart-mensal', 'line', sortedMonths, [{
+    label: 'Fluxo Líquido',
+    data: sortedMonths.map(m => tempMap[m]),
+    borderColor: '#7c6aff',
+    backgroundColor: 'rgba(124,106,255,0.1)',
+    fill: true,
+    tension: 0.2
+  }], {
+    scales: {
+      x: { grid: { color: '#2a2a45' }, ticks: { color: '#7070a0' } },
+      y: { grid: { color: '#2a2a45' }, ticks: { color: '#7070a0' } }
+    }
+  });
+
+  let empMap = { 'GALBER': 0, 'LOGGS': 0, 'BETO': 0 };
+  filteredRecords.forEach(r => {
+    if(empMap[r.empresa] !== undefined) empMap[r.empresa] += Math.abs(r.valor);
+  });
+
+  initChart('chart-empresas', 'doughnut', Object.keys(empMap), [{
+    data: Object.values(empMap),
+    backgroundColor: ['#7c6aff', '#06b6d4', '#f59e0b'],
+    borderWidth: 0
+  }]);
+
+  let catMap = {};
+  filteredRecords.forEach(r => {
+    catMap[r.categoria] = (catMap[r.categoria] || 0) + Math.abs(r.valor);
+  });
+  let topCats = Object.entries(catMap).sort((a,b) => b[1] - a[1]).slice(0, 6);
+
+  initChart('chart-cats', 'bar', topCats.map(c => c[0]), [{
+    label: 'Volume Absoluto',
+    data: topCats.map(c => c[1]),
+    backgroundColor: COLORS,
+    borderRadius: 4
+  }], { indexAxis: 'y', scales: { x: { ticks: { color: '#7070a0' } }, y: { ticks: { color: '#7070a0' } } } });
+
+  let ccMap = {};
+  filteredRecords.forEach(r => {
+    ccMap[r.centroCusto] = (ccMap[r.centroCusto] || 0) + Math.abs(r.valor);
+  });
+  let topCC = Object.entries(ccMap).sort((a,b) => b[1] - a[1]).slice(0, 6);
+
+  initChart('chart-ccusto', 'bar', topCC.map(c => c[0]), [{
+    label: 'Gasto Absoluto',
+    data: topCC.map(c => c[1]),
+    backgroundColor: ['#06b6d4', '#ec4899', '#7c6aff', '#f59e0b', '#10b981', '#3b82f6'],
+    borderRadius: 4
+  }], { scales: { x: { ticks: { color: '#7070a0' } }, y: { ticks: { color: '#7070a0' } } } });
+}
+
+function renderNotasTable() {
+  const tbody = document.getElementById('tbody-notas');
+  tbody.innerHTML = '';
+  document.getElementById('count-notas').innerText = `${filteredRecords.length} Linhas`;
+
+  filteredRecords.forEach(r => {
+    const isNeg = r.valor < 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="mono">${r.competencia}</td>
+      <td class="mono">${r.vencimento}</td>
+      <td><span class="empresa-tag tag-${r.empresa}">${r.empresa}</span></td>
+      <td><span class="cc-tag">${r.centroCusto}</span></td>
+      <td style="max-width:180px; overflow:hidden; text-overflow:ellipsis;" title="${r.fornecedor}">${r.fornecedor}</td>
+      <td style="color:var(--muted)">${r.categoria}</td>
+      <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis;" title="${r.descricao}">${r.descricao}</td>
+      <td class="val ${isNeg ? 'negativo' : 'positivo'}">${fmtBRL(r.valor)}</td>
+      <td style="color:${r.status === 'Concluído' ? 'var(--green)' : 'var(--orange)'}">${r.status}</td>
+      <td class="mono" style="color:var(--dim)">${r.notaFiscal}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderCentrosCustoTable() {
+  const tbody = document.getElementById('tbody-ccusto');
+  tbody.innerHTML = '';
+  
+  let mapCC = {};
+  
+  // Agrupa separadamente por Centro de Custo E pelo sinal do valor (Positivo ou Negativo)
+  filteredRecords.forEach(r => {
+    const tipo = r.valor >= 0 ? 'Entrada' : 'Saída';
+    const key = `${r.centroCusto}||${tipo}`;
+    
+    if(!mapCC[key]) {
+      mapCC[key] = { 
+        nome: r.centroCusto, 
+        tipo: tipo, 
+        qtd: 0, 
+        soma: 0 
+      };
+    }
+    mapCC[key].qtd++;
+    mapCC[key].soma += r.valor;
+  });
+
+  // Ordena alfabeticamente pelo nome do centro de custo para manter os blocos juntos
+  const listCC = Object.values(mapCC).sort((a, b) => {
+    if (a.nome < b.nome) return -1;
+    if (a.nome > b.nome) return 1;
+    return a.tipo === 'Entrada' ? -1 : 1; // Deixa entradas acima das saídas do mesmo CC
+  });
+
+  document.getElementById('count-ccusto').innerText = `${listCC.length} Fluxos Encontrados`;
+
+  listCC.forEach(item => {
+    const tr = document.createElement('tr');
+    const badgeClass = item.tipo === 'Entrada' ? 'flow-in' : 'flow-out';
+    const textTipo = item.tipo === 'Entrada' ? 'Receita (+)' : 'Despesa (-)';
+    
+    tr.innerHTML = `
+      <td><strong>${item.nome}</strong></td>
+      <td><span class="flow-tag ${badgeClass}">${textTipo}</span></td>
+      <td class="mono">${item.qtd} lançamentos</td>
+      <td class="val ${item.soma < 0 ? 'negativo' : 'positivo'}">${fmtBRL(item.soma)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+</script>
+</body>
+</html>
